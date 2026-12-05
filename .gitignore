@@ -30,3 +30,7 @@ KanjiSaver/dist/
 KanjiSaver/src/KanjiSaver
 KanjiSaver/src/objects.*
 KanjiSaver/tests/kanjisaver-engine-test
+GodzillaCity/dist/
+GodzillaCity/src/GodzillaCity
+GodzillaCity/src/objects.*
+GodzillaCity/tests/godzillac-test

@@ -1,0 +1,24 @@
+name godzilla_city_screensaver
+version @VERSION@-@REVISION@
+architecture @ARCHITECTURE@
+
+summary "Pixel city monster screen saver"
+description "Godzilla City is a native Haiku screen saver that renders a top-down pixel city while a giant monster wanders through it, smashing buildings, breathing fire and drawing a military response."
+vendor "Godzilla City contributors"
+packager "Godzilla City contributors"
+
+copyrights {
+	"2026 Godzilla City contributors"
+}
+
+licenses {
+	"MIT"
+}
+
+provides {
+	godzilla_city_screensaver = @VERSION@
+}
+
+requires {
+	haiku
+}
