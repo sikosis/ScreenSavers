@@ -3,7 +3,7 @@ TARGET_DIR = .
 TYPE = APP
 APP_MIME_SIG = application/x-vnd.sikosis-eSheep
 SRCS = eSheep.cpp
-LIBS = be $(STDCPPLIBS)
+LIBS = be translation $(STDCPPLIBS)
 WARNINGS = ALL
 COMPILER_FLAGS = -std=c++17
 

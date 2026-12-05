@@ -1,9 +1,16 @@
 #include "Walk.h"
 
 #include <Application.h>
+#include <Bitmap.h>
+#include <File.h>
 #include <Screen.h>
+#include <TranslationUtils.h>
 #include <View.h>
 #include <Window.h>
+
+#include <cstdio>
+#include <memory>
+#include <utility>
 
 namespace {
 
@@ -29,8 +36,9 @@ constexpr char kBody[kRows][kColumns + 1] = {
 
 class SheepView : public BView {
 public:
-	SheepView() : BView(BRect(0, 0, kWidth - 1, kHeight - 1),
-		"sheep", B_FOLLOW_NONE, B_WILL_DRAW | B_PULSE_NEEDED) {
+	SheepView(BRect bounds, std::unique_ptr<BBitmap> sprites)
+		: BView(bounds, "sheep", B_FOLLOW_NONE, B_WILL_DRAW | B_PULSE_NEEDED),
+		fSprites(std::move(sprites)) {
 		SetViewColor(35, 51, 60);
 	}
 //---------------------------------------------------------------------------------------------------------------------------------//
@@ -42,15 +50,29 @@ public:
 			return;
 
 		const BRect frame = screen.Frame();
-		fWalk.Step(frame.IntegerWidth() - (kWidth - 1));
+		fWalk.Step(frame.IntegerWidth() - Bounds().IntegerWidth());
 		Window()->MoveTo(frame.left + fWalk.x,
-			std::max(frame.top, frame.bottom - (kHeight - 1)));
+			std::max(frame.top, frame.bottom - Bounds().Height()));
 		Invalidate();
 	}
 //---------------------------------------------------------------------------------------------------------------------------------//
 
 
 	void Draw(BRect) override {
+		if (fSprites) {
+			SetHighColor(ViewColor());
+			FillRect(Bounds());
+			const int size = Bounds().IntegerWidth() + 1;
+			BRect source = Bounds();
+			source.OffsetBy(size * (fWalk.gait / 2),
+				fWalk.direction < 0 ? size : 0);
+			SetDrawingMode(B_OP_ALPHA);
+			SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+			DrawBitmap(fSprites.get(), source, Bounds());
+			SetDrawingMode(B_OP_COPY);
+			return;
+		}
+
 		for (int row = 0; row < kRows; ++row) {
 			for (int column = 0; column < kColumns; ++column) {
 				const char pixel = kBody[row][column];
@@ -94,11 +116,18 @@ private:
 
 
 	esheep::Walk fWalk;
+	std::unique_ptr<BBitmap> fSprites;
 };
 
 class SheepApplication : public BApplication {
 public:
 	SheepApplication() : BApplication(kSignature) {
+	}
+//---------------------------------------------------------------------------------------------------------------------------------//
+
+
+	void SetSprites(std::unique_ptr<BBitmap> sprites) {
+		fSprites = std::move(sprites);
 	}
 //---------------------------------------------------------------------------------------------------------------------------------//
 
@@ -111,24 +140,54 @@ public:
 		}
 
 		const BRect frame = screen.Frame();
-		const float top = std::max(frame.top, frame.bottom - (kHeight - 1));
+		const int width = fSprites
+			? (fSprites->Bounds().IntegerWidth() + 1) / 4 : kWidth;
+		const int height = fSprites ? width : kHeight;
+		const float top = std::max(frame.top, frame.bottom - (height - 1));
 		auto* window = new BWindow(
-			BRect(frame.left, top, frame.left + kWidth - 1, top + kHeight - 1),
+			BRect(frame.left, top, frame.left + width - 1, top + height - 1),
 			"eSheep", B_NO_BORDER_WINDOW_LOOK, B_FLOATING_ALL_WINDOW_FEEL,
 			B_NOT_MOVABLE | B_NOT_RESIZABLE | B_AVOID_FOCUS);
-		window->AddChild(new SheepView());
+		window->AddChild(new SheepView(BRect(0, 0, width - 1, height - 1),
+			std::move(fSprites)));
 		window->SetPulseRate(40000);
 		window->Show();
 	}
 //---------------------------------------------------------------------------------------------------------------------------------//
 
 
+private:
+	std::unique_ptr<BBitmap> fSprites;
 };
 
 }
 
-int main() {
+int main(int argc, char** argv) {
+	if (argc > 2) {
+		std::fprintf(stderr, "Usage: eSheep [walking-sprites.png]\n");
+		return 1;
+	}
+
 	SheepApplication app;
+	if (argc == 2) {
+		BFile file(argv[1], B_READ_ONLY);
+		std::unique_ptr<BBitmap> sprites(file.InitCheck() == B_OK
+			? BTranslationUtils::GetBitmap(&file) : nullptr);
+		if (!sprites || !sprites->IsValid()) {
+			std::fprintf(stderr, "eSheep: could not load %s\n", argv[1]);
+			return 1;
+		}
+		const int width = sprites->Bounds().IntegerWidth() + 1;
+		const int height = sprites->Bounds().IntegerHeight() + 1;
+		if (height < 2 || height % 2 != 0 || width % 4 != 0
+			|| width / 4 != height / 2 || width / 4 > 128) {
+			std::fprintf(stderr, "eSheep: expected four square frames "
+				"across and two rows, up to 128 pixels per frame\n");
+			return 1;
+		}
+		app.SetSprites(std::move(sprites));
+	}
+
 	app.Run();
 	return 0;
 }

@@ -56,6 +56,18 @@ make -C src
 ./src/eSheep
 ```
 
+### Use a local walking sprite sheet
+
+```sh
+./src/eSheep /path/to/walking-sprites.png
+```
+
+Use a PNG with four equally sized square walking frames across and two rows.
+Put the right-facing animation on the top row and the left-facing animation
+on the bottom row, in playback order. Frames can be up to 128 pixels square.
+For example, a sheet with 32-pixel frames is 128 × 64 pixels. Transparent
+pixels show the companion window's solid background. To use Windows eSheep
+artwork locally, arrange your walking frames in this layout first.
 
 ## Attribution and references
 
