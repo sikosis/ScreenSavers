@@ -40,16 +40,16 @@ constexpr uint32 kChoose = 'esCH';
 constexpr uint32 kUseBuiltIn = 'esBI';
 
 constexpr char kBody[kRows][kColumns + 1] = {
-	"....ooo..oooo.........",
-	"..oohhhoohhhhoo.......",
-	"..ohhhhhhhhhwhoo......",
-	"oooohhwhhhwwhhoo.ooo..",
-	"owowhhwwwhwwwooooppo..",
-	".oowhwwwwwwwwoccekoo..",
-	"..owwwwwwwwwdoccekcoo.",
-	"..odwwdwwwwddocccccpo.",
-	"...oodddddddooocccoo..",
-	".....oooooooo..ooo....",
+	".....ooooooooo........",
+	"...oohhhhhhhhovvvo....",
+	"..ohhhhhhhhhvlllmvo...",
+	".ohhhhhhhhhvlvvllvo...",
+	".ohhhhwwhhhvlvlmlvo...",
+	"owhhhwwwwwdovmmvvooo..",
+	"owhwwwwwwwwdovolceko..",
+	".owwwwwwwwddoocccckco.",
+	"..oddddddddocccccccpo.",
+	"....oooooo..oooooooo..",
 	"......................",
 	"......................",
 	"......................"
@@ -348,12 +348,15 @@ private:
 				if (pixel == '.')
 					continue;
 				if (resting && (pixel == 'k' || pixel == 'e'))
-					pixel = row == 6 && pixel == 'k' ? 'k' : 'c';
+					pixel = row == 7 && pixel == 'k' ? 'k' : 'c';
 				switch (pixel) {
-					case 'h': view->SetHighColor(255, 252, 239); break;
-					case 'w': view->SetHighColor(231, 222, 199); break;
-					case 'd': view->SetHighColor(171, 161, 155); break;
-					case 'c': view->SetHighColor(211, 165, 142); break;
+					case 'h': view->SetHighColor(255, 250, 215); break;
+					case 'w': view->SetHighColor(250, 226, 131); break;
+					case 'd': view->SetHighColor(213, 173, 78); break;
+					case 'c': view->SetHighColor(232, 170, 133); break;
+					case 'v': view->SetHighColor(76, 28, 91); break;
+					case 'm': view->SetHighColor(159, 55, 170); break;
+					case 'l': view->SetHighColor(230, 118, 215); break;
 					case 'p': view->SetHighColor(183, 118, 115); break;
 					case 'e': view->SetHighColor(255, 253, 245); break;
 					case 'k': view->SetHighColor(17, 22, 29); break;
@@ -370,13 +373,13 @@ private:
 		constexpr int offsets[] = { -1, 0, 1, 0 };
 		const int stride = fLanding.speed == 0 ? offsets[fWalk.gait / 2] : 1;
 		DrawPixel(view, x, y, 6, 10);
-		DrawPixel(view, x, y, 11, 10);
+		DrawPixel(view, x, y, 9, 10);
 		DrawPixel(view, x, y, 6 + stride, 11);
-		DrawPixel(view, x, y, 11 - stride, 11);
+		DrawPixel(view, x, y, 9 - stride, 11);
 		if (stride <= 0 || fLanding.speed != 0)
 			DrawPixel(view, x, y, 6 + stride, 12);
 		if (stride >= 0)
-			DrawPixel(view, x, y, 11 - stride, 12);
+			DrawPixel(view, x, y, 9 - stride, 12);
 	}
 //---------------------------------------------------------------------------------------------------------------------------------//
 
