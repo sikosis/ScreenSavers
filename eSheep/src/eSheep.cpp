@@ -211,6 +211,8 @@ public:
 	void StopSaver() override {
 		fSprites.reset();
 		fDesktop = {};
+		fFrame.reset();
+		fFrameView = nullptr;
 	}
 //---------------------------------------------------------------------------------------------------------------------------------//
 
@@ -219,6 +221,49 @@ public:
 		if (!view)
 			return;
 
+		const BRect bounds = view->Bounds();
+		if (!EnsureFrame(bounds) || !fFrame->Lock()) {
+			DrawScene(view);
+			return;
+		}
+
+		DrawScene(fFrameView);
+		fFrameView->Sync();
+		fFrame->Unlock();
+		view->SetDrawingMode(B_OP_COPY);
+		view->DrawBitmap(fFrame.get(), fFrame->Bounds(), bounds);
+	}
+//---------------------------------------------------------------------------------------------------------------------------------//
+
+
+private:
+	bool EnsureFrame(const BRect& bounds) {
+		const BRect frameBounds(0, 0, bounds.Width(), bounds.Height());
+		if (fFrame && fFrame->Bounds() == frameBounds)
+			return true;
+
+		auto frame = std::unique_ptr<BBitmap>(new(std::nothrow)
+			BBitmap(frameBounds, B_BITMAP_ACCEPTS_VIEWS, B_RGB32));
+		if (!frame || frame->InitCheck() != B_OK || !frame->Lock())
+			return false;
+
+		auto* frameView = new(std::nothrow) BView(frameBounds, "eSheep frame",
+			B_FOLLOW_NONE, B_WILL_DRAW);
+		if (!frameView) {
+			frame->Unlock();
+			return false;
+		}
+		frame->AddChild(frameView);
+		frameView->SetViewColor(B_TRANSPARENT_COLOR);
+		frame->Unlock();
+		fFrame = std::move(frame);
+		fFrameView = frameView;
+		return true;
+	}
+//---------------------------------------------------------------------------------------------------------------------------------//
+
+
+	void DrawScene(BView* view) {
 		BString path;
 		{
 			BAutolock lock(fSettings.lock);
@@ -325,7 +370,6 @@ public:
 //---------------------------------------------------------------------------------------------------------------------------------//
 
 
-private:
 	void DrawPixel(BView* view, float left, float top, int column, int row) {
 		if (fWalk.direction < 0)
 			column = kColumns - 1 - column;
@@ -349,6 +393,8 @@ private:
 	mutable SpriteSettings fSettings;
 	BString fLoadedPath;
 	std::unique_ptr<BBitmap> fSprites;
+	std::unique_ptr<BBitmap> fFrame;
+	BView* fFrameView = nullptr;
 };
 
 }
