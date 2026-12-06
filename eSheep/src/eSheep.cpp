@@ -41,12 +41,12 @@ constexpr uint32 kUseBuiltIn = 'esBI';
 
 constexpr char kBody[kRows][kColumns + 1] = {
 	".....oo..ooo..........",
-	"...oohhoohhhoo........",
-	"..ohhhhhwhhwwhoo..oo..",
-	".oohwhhwwhhwwhho.oppo.",
-	".owwhhhwwwhwwwhhoocco.",
-	"oowwwwwwwwwwwwhocccko.",
-	".odwwdwwwwdwwwoccccco.",
+	"...oohhoohhvvv........",
+	"..ohhhhhwhvlllvo..oo..",
+	".oohwhhwwhvlmvvm.oppo.",
+	".owwhhhwwwvlmppmoookeo",
+	"oowwwwwwwwvllmvvccekko",
+	".odwwdwwwwdvmvvccccco.",
 	"..oddddddddwwdoccpcco.",
 	"...oodddddddoooooo....",
 	".....oooooooo.........",
@@ -288,6 +288,7 @@ private:
 			if (now >= fNextRefresh) {
 				fRefreshStarted = now;
 				fNextRefresh = now + kRefreshInterval;
+				fWalk = {};
 				fFirstFrame = true;
 			}
 			if (fRefreshStarted != 0 && now - fRefreshStarted < kRefreshDuration) {
@@ -317,7 +318,10 @@ private:
 					bounds.top + frame.top * scaleY });
 		}
 		const int previousDirection = fWalk.direction;
-		fWalk.Step(travel);
+		const bool resting = !fFirstFrame
+			&& fWalk.Rest(fLanding.speed == 0);
+		if (!resting)
+			fWalk.Step(travel);
 		if (fFirstFrame || previousDirection != fWalk.direction) {
 			fWalk.x = fWalk.direction > 0 ? travel / 4 : travel * 3 / 4;
 			fLanding = { std::min(floor, bounds.top + height), 0 };
@@ -327,10 +331,18 @@ private:
 		fLanding.Step(x + width * 0.5f, floor, fLedges);
 		const float y = std::max(bounds.top, fLanding.foot - height + 1);
 
+		if (resting) {
+			const float labelY = std::max(bounds.top + 12, y - 3);
+			view->SetHighColor(44, 36, 65);
+			view->DrawString("z z", BPoint(x + width / 2, labelY));
+			view->SetHighColor(244, 232, 255);
+			view->DrawString("z z", BPoint(x + width / 2 - 1, labelY - 1));
+		}
+
 		if (fSprites) {
 			const BRect destination(x, y, x + width - 1, y + height - 1);
 			BRect source(0, 0, width - 1, height - 1);
-			source.OffsetBy(width * (fWalk.gait / 2),
+			source.OffsetBy(width * (resting ? 0 : fWalk.gait / 2),
 				fWalk.direction < 0 ? height : 0);
 			view->SetDrawingMode(B_OP_ALPHA);
 			view->SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
@@ -341,21 +353,30 @@ private:
 
 		for (int row = 0; row < kRows; ++row) {
 			for (int column = 0; column < kColumns; ++column) {
-				const char pixel = kBody[row][column];
+				char pixel = kBody[row][column];
 				if (pixel == '.')
 					continue;
+				if (resting && (pixel == 'k' || pixel == 'e'))
+					pixel = row == 5 ? 'k' : 'c';
 				switch (pixel) {
 					case 'h': view->SetHighColor(255, 250, 224); break;
-					case 'w': view->SetHighColor(241, 227, 194); break;
-					case 'd': view->SetHighColor(193, 176, 153); break;
-					case 'c': view->SetHighColor(149, 105, 85); break;
+					case 'w': view->SetHighColor(249, 232, 166); break;
+					case 'd': view->SetHighColor(191, 172, 120); break;
+					case 'c': view->SetHighColor(238, 161, 122); break;
 					case 'p': view->SetHighColor(221, 161, 147); break;
+					case 'e': view->SetHighColor(255, 253, 245); break;
 					case 'k': view->SetHighColor(17, 22, 29); break;
+					case 'v': view->SetHighColor(67, 32, 100); break;
+					case 'm': view->SetHighColor(131, 56, 170); break;
+					case 'l': view->SetHighColor(205, 110, 222); break;
 					default: view->SetHighColor(53, 43, 54); break;
 				}
-				DrawPixel(view, x, y, column, row);
+				DrawPixel(view, x, y + (resting ? 3 * kScale : 0), column, row);
 			}
 		}
+
+		if (resting)
+			return;
 
 		view->SetHighColor(53, 43, 54);
 		constexpr int offsets[] = { -1, 0, 1, 0 };

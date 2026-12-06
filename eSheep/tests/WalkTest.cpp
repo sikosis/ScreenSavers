@@ -53,6 +53,20 @@ int main() {
 	assert(walk.x == 0 && walk.gait == 0);
 	walk.Step(4);
 	assert(walk.x == 0 && walk.direction == 1);
+
+	for (int tick = 0; tick < esheep::Walk::kWalkTicksBeforeRest - 1; ++tick)
+		assert(!walk.Rest(true));
+	assert(!walk.Rest(false));
+	for (int tick = 0; tick < esheep::Walk::kRestTicks; ++tick)
+		assert(walk.Rest(true));
+	assert(!walk.Rest(true));
+
+	esheep::Walk interrupted;
+	for (int tick = 0; tick < esheep::Walk::kWalkTicksBeforeRest - 1; ++tick)
+		assert(!interrupted.Rest(true));
+	assert(interrupted.Rest(true));
+	assert(!interrupted.Rest(false));
+	assert(!interrupted.Rest(true));
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 

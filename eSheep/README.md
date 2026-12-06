@@ -9,6 +9,10 @@ when the full-screen saver starts. The sheep can land on captured window
 tops and fall off their edges. A local sprite sheet can replace the built-in
 artwork.
 
+The sheep occasionally naps on a window ledge or at the bottom of the screen,
+then gets up and resumes walking. Custom walking sheets hold their first frame
+while the sheep sleeps.
+
 The snapshot is held in memory for the current run. This option is off by
 default because open documents and windows in the snapshot are visible to
 anyone looking at the screen while the saver runs. The preferences preview
@@ -21,7 +25,7 @@ capture is taken on the next activation.
 
 ## Project goals
 
-- Add sleeping and other idle animations.
+- Add more idle animations.
 - Support multiple sheep and simple flock interactions.
 - Keep the simulation and animation state independent of the Haiku user
   interface so that behaviour can be tested on other hosts.
