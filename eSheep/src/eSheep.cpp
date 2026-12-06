@@ -298,10 +298,8 @@ private:
 					bounds.top + bounds.Height() * covered));
 				return;
 			}
-		} else {
-			view->SetHighColor(48, 111, 130);
-			view->FillRect(bounds);
-		}
+		} else
+			DrawBackdrop(view, bounds);
 
 		const int previousDirection = fWalk.direction;
 		const bool resting = !fFirstFrame
@@ -318,6 +316,11 @@ private:
 			/ std::max(1.0f, bounds.Width());
 		fLanding.Step(centre, floor, fDesktop.ledges, bounds.top, bounds.Height());
 		const float y = std::max(bounds.top, fLanding.foot - height + 1);
+		if (!fDesktop.bitmap && fLanding.speed == 0) {
+			view->SetHighColor(22, 28, 48);
+			view->FillEllipse(BRect(x + width * 0.12f, fLanding.foot - 2,
+				x + width * 0.88f, fLanding.foot + 3));
+		}
 
 		if (resting) {
 			const float labelY = std::max(bounds.top + 12, y - 3);
@@ -347,16 +350,16 @@ private:
 				if (resting && (pixel == 'k' || pixel == 'e'))
 					pixel = row == 5 ? 'k' : 'c';
 				switch (pixel) {
-					case 'h': view->SetHighColor(255, 250, 224); break;
-					case 'w': view->SetHighColor(249, 232, 166); break;
-					case 'd': view->SetHighColor(191, 172, 120); break;
-					case 'c': view->SetHighColor(238, 161, 122); break;
-					case 'p': view->SetHighColor(221, 161, 147); break;
+					case 'h': view->SetHighColor(255, 252, 239); break;
+					case 'w': view->SetHighColor(231, 222, 199); break;
+					case 'd': view->SetHighColor(171, 161, 155); break;
+					case 'c': view->SetHighColor(211, 165, 142); break;
+					case 'p': view->SetHighColor(183, 118, 115); break;
 					case 'e': view->SetHighColor(255, 253, 245); break;
 					case 'k': view->SetHighColor(17, 22, 29); break;
-					case 'v': view->SetHighColor(67, 32, 100); break;
-					case 'm': view->SetHighColor(131, 56, 170); break;
-					case 'l': view->SetHighColor(205, 110, 222); break;
+					case 'v': view->SetHighColor(73, 62, 66); break;
+					case 'm': view->SetHighColor(126, 105, 100); break;
+					case 'l': view->SetHighColor(163, 140, 126); break;
 					default: view->SetHighColor(53, 43, 54); break;
 				}
 				DrawPixel(view, x, y + (resting ? 3 * kScale : 0), column, row);
@@ -373,8 +376,61 @@ private:
 		DrawPixel(view, x, y, 12, 10);
 		DrawPixel(view, x, y, 6 + stride, 11);
 		DrawPixel(view, x, y, 12 - stride, 11);
-		DrawPixel(view, x, y, 6 + stride, 12);
-		DrawPixel(view, x, y, 12 - stride, 12);
+		if (stride <= 0 || fLanding.speed != 0)
+			DrawPixel(view, x, y, 6 + stride, 12);
+		if (stride >= 0)
+			DrawPixel(view, x, y, 12 - stride, 12);
+	}
+//---------------------------------------------------------------------------------------------------------------------------------//
+
+
+	void DrawBackdrop(BView* view, const BRect& bounds) {
+		constexpr int kBands = 40;
+		for (int band = 0; band < kBands; ++band) {
+			const float progress = static_cast<float>(band) / (kBands - 1);
+			const uint8 red = static_cast<uint8>(18 + progress * 54);
+			const uint8 green = static_cast<uint8>(25 + progress * 61);
+			const uint8 blue = static_cast<uint8>(51 + progress * 67);
+			const float top = bounds.top + bounds.Height() * band / kBands;
+			const float bottom = bounds.top + bounds.Height() * (band + 1) / kBands;
+			view->SetHighColor(red, green, blue);
+			view->FillRect(BRect(bounds.left, top, bounds.right, bottom + 1));
+		}
+
+		view->SetHighColor(232, 224, 190);
+		const float moonSize = std::max(22.0f,
+			std::min(bounds.Width(), bounds.Height()) * 0.07f);
+		const BPoint moon(bounds.left + bounds.Width() * 0.78f,
+			bounds.top + bounds.Height() * 0.20f);
+		view->FillEllipse(BRect(moon.x - moonSize, moon.y - moonSize,
+			moon.x + moonSize, moon.y + moonSize));
+		view->SetHighColor(28, 37, 66);
+		view->FillEllipse(BRect(moon.x - moonSize * 0.55f, moon.y - moonSize * 1.05f,
+			moon.x + moonSize * 1.15f, moon.y + moonSize * 0.65f));
+
+		constexpr float kStars[][2] = {
+			{ 0.08f, 0.12f }, { 0.16f, 0.27f }, { 0.27f, 0.09f },
+			{ 0.38f, 0.21f }, { 0.49f, 0.11f }, { 0.61f, 0.30f },
+			{ 0.70f, 0.08f }, { 0.89f, 0.29f }, { 0.94f, 0.13f }
+		};
+		view->SetHighColor(220, 226, 219);
+		for (const auto& star : kStars) {
+			const float x = bounds.left + bounds.Width() * star[0];
+			const float y = bounds.top + bounds.Height() * star[1];
+			view->FillRect(BRect(x, y, x + 1, y + 1));
+		}
+
+		const float horizon = bounds.top + bounds.Height() * 0.78f;
+		view->SetHighColor(38, 51, 70);
+		view->FillEllipse(BRect(bounds.left - bounds.Width() * 0.20f, horizon - 70,
+			bounds.left + bounds.Width() * 0.58f, bounds.bottom + 90));
+		view->FillEllipse(BRect(bounds.left + bounds.Width() * 0.34f, horizon - 55,
+			bounds.right + bounds.Width() * 0.18f, bounds.bottom + 80));
+		view->SetHighColor(24, 35, 49);
+		view->FillEllipse(BRect(bounds.left - bounds.Width() * 0.10f, horizon - 20,
+			bounds.left + bounds.Width() * 0.72f, bounds.bottom + 65));
+		view->FillEllipse(BRect(bounds.left + bounds.Width() * 0.48f, horizon - 30,
+			bounds.right + bounds.Width() * 0.12f, bounds.bottom + 60));
 	}
 //---------------------------------------------------------------------------------------------------------------------------------//
 
