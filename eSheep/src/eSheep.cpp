@@ -9,6 +9,7 @@
 #include <CheckBox.h>
 #include <Entry.h>
 #include <FilePanel.h>
+#include <FindDirectory.h>
 #include <GroupLayout.h>
 #include <LayoutBuilder.h>
 #include <Locker.h>
@@ -34,6 +35,7 @@ constexpr int kRows = 13;
 constexpr int kWidth = kColumns * kScale;
 constexpr int kHeight = kRows * kScale;
 constexpr char kSpritePath[] = "sprite_path";
+constexpr char kDefaultSprite[] = "eSheep/eSheep64-walk-local.png";
 constexpr char kCaptureSetting[] = "capture_desktop";
 constexpr uint32 kCaptureDesktop = 'esCD';
 constexpr uint32 kChoose = 'esCH';
@@ -67,8 +69,8 @@ public:
 		: BView("esheep settings", 0), fSettings(settings) {
 		fChoose = new BButton("Choose sprite sheet…",
 			new BMessage(kChoose));
-		fBuiltIn = new BButton("Use built-in sheep", new BMessage(kUseBuiltIn));
-		fStatus = new BStringView("sprite status", "Built-in sheep");
+		fBuiltIn = new BButton("Use default sheep", new BMessage(kUseBuiltIn));
+		fStatus = new BStringView("sprite status", "Default sheep");
 		fCapture = new BCheckBox("Show a desktop snapshot",
 			new BMessage(kCaptureDesktop));
 		SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
@@ -117,7 +119,7 @@ public:
 			case kUseBuiltIn: {
 				BAutolock lock(fSettings.lock);
 				fSettings.path.Truncate(0);
-				fStatus->SetText("Built-in sheep");
+				fStatus->SetText("Default sheep");
 				break;
 			}
 			case B_REFS_RECEIVED: {
@@ -267,8 +269,14 @@ private:
 			BAutolock lock(fSettings.lock);
 			path = fSettings.path;
 		}
-		if (path != fLoadedPath) {
+		if (fFirstFrame || path != fLoadedPath) {
 			fSprites = LoadSprites(path.String());
+			if (!fSprites) {
+				BPath defaultPath;
+				if (find_directory(B_USER_NONPACKAGED_DATA_DIRECTORY, &defaultPath) == B_OK
+					&& defaultPath.Append(kDefaultSprite) == B_OK)
+					fSprites = LoadSprites(defaultPath.Path());
+			}
 			fLoadedPath = path;
 		}
 

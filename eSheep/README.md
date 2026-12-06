@@ -16,7 +16,7 @@ while the sheep sleeps.
 The snapshot is held in memory for the current run. This option is off by
 default because open documents and windows in the snapshot are visible to
 anyone looking at the screen while the saver runs. The preferences preview
-and failed captures use a plain background. Window ledges require Haiku’s
+and failed captures use the dusk background. Window ledges require Haiku’s
 private window metadata header at build time.
 
 Every 15 minutes of a full-screen snapshot run, a short wipe covers the scene
@@ -80,10 +80,13 @@ ldd "$addon"
 
 ### Choose the sheep artwork
 
-In eSheep’s settings, select **Choose sprite sheet…** and open a local PNG.
-Select **Use built-in sheep** to restore the default. ScreenSaver saves the
-selection. If a saved sheet is missing or cannot be read, eSheep displays the
-built-in sheep.
+The Haiku installer copies `resources/eSheep64-walk-local.png` when present.
+eSheep uses that sheet by default and falls back to its drawn sheep if the
+default sheet is missing or unreadable.
+
+In eSheep’s settings, select **Choose sprite sheet…** to override the default
+with another local PNG. ScreenSaver saves the selection. Select **Use default
+sheep** to clear it. A missing or unreadable custom sheet also uses the default.
 
 Use a PNG with four equally sized square walking frames across and two rows.
 Put the right-facing animation on the top row and the left-facing animation

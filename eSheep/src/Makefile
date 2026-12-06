@@ -20,3 +20,7 @@ install:: eSheep
 	nm -D --defined-only eSheep | grep -E '[[:space:]]T[[:space:]]+instantiate_screen_saver$$'
 	mkdir -p "$(HOME)/config/non-packaged/add-ons/Screen Savers"
 	cp eSheep "$(HOME)/config/non-packaged/add-ons/Screen Savers/eSheep"
+	if test -f ../resources/eSheep64-walk-local.png; then \
+		mkdir -p "$(HOME)/config/non-packaged/data/eSheep" && \
+		cp ../resources/eSheep64-walk-local.png "$(HOME)/config/non-packaged/data/eSheep/"; \
+	fi
