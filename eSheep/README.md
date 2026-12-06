@@ -1,20 +1,18 @@
 # eSheep
 
-`eSheep` is a native Haiku desktop companion inspired by Tatsutoshi Nomura's
+`eSheep` is a native Haiku screen saver inspired by Tatsutoshi Nomura's
 original 1990s Windows desktop sheep and Adriano Petrucci's modern eSheep
-revival. A traditional Haiku screen saver mode is planned.
+revival. Select and configure it in **Preferences → ScreenSaver**.
 
-The first prototype draws an original pixel sheep in a small borderless
-window with a solid background. It walks along the bottom of the screen,
-animates its legs and turns at the edges. Click the sheep window to quit.
+The built-in pixel sheep appears near the lower part of the screen and walks
+across it, turning at the edges. In the preferences preview it appears at
+mid-height so it is easy to spot. A local sprite sheet can replace the
+built-in artwork.
 
 ## Project goals
 
-- Render a small animated pixel sheep over the Haiku desktop.
-- Use native Haiku APIs for windows, workspaces, screen geometry and input.
-- Let sheep walk on screen and window edges, fall, turn around and sleep.
+- Add falling, sleeping and simulated platforms to the screen saver scene.
 - Support multiple sheep and simple flock interactions.
-- Provide a conventional `BScreenSaver` add-on as a self-contained mode.
 - Keep the simulation and animation state independent of the Haiku user
   interface so that behaviour can be tested on other hosts.
 - Investigate a documented character format for additional companions without
@@ -34,11 +32,8 @@ animates its legs and turns at the edges. Click the sheep window to quit.
 1. Build a portable sheep state machine with walking, turning, falling and
    sleeping states.
 2. Add deterministic tests for screen-edge and platform collisions.
-3. Render an original placeholder sheep in a Haiku `BScreenSaver` add-on.
-4. Prototype a live desktop companion using the most suitable public Haiku
-   APIs, keeping private API use isolated if it proves unavoidable.
-5. Add multiple sheep, window awareness and flock interactions.
-6. Define packaging, configuration and a character-animation format.
+3. Add multiple sheep and flock interactions.
+4. Define packaging and a character-animation format.
 
 ## Building
 
@@ -48,25 +43,30 @@ From the `eSheep` project directory, run the portable movement tests:
 make -C tests test
 ```
 
-On Haiku with the development tools installed, build and launch the desktop
-app:
+On Haiku with the development tools installed, build and install the add-on:
 
 ```sh
+make -C src clean
 make -C src
-./src/eSheep
+mkdir -p "$HOME/config/non-packaged/add-ons/Screen Savers"
+cp src/eSheep "$HOME/config/non-packaged/add-ons/Screen Savers/eSheep"
 ```
 
-### Use a local walking sprite sheet
+Close and reopen **Preferences → ScreenSaver** after replacing a previous
+build, then select **eSheep**.
 
-```sh
-./src/eSheep /path/to/walking-sprites.png
-```
+### Choose the sheep artwork
+
+In eSheep’s settings, select **Choose sprite sheet…** and open a local PNG.
+Select **Use built-in sheep** to restore the default. ScreenSaver saves the
+selection. If a saved sheet is missing or cannot be read, eSheep displays the
+built-in sheep.
 
 Use a PNG with four equally sized square walking frames across and two rows.
 Put the right-facing animation on the top row and the left-facing animation
 on the bottom row, in playback order. Frames can be up to 128 pixels square.
 For example, a sheet with 32-pixel frames is 128 × 64 pixels. Transparent
-pixels show the companion window's solid background. To use Windows eSheep
+pixels show the screen saver’s black background. To use Windows eSheep
 artwork locally, arrange your walking frames in this layout first.
 
 ## Attribution and references
