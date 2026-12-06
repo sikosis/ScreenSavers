@@ -6,12 +6,10 @@ revival. Select and configure it in **Preferences → ScreenSaver**.
 
 Enable **Show a desktop snapshot** in eSheep’s settings to capture the desktop
 when the full-screen saver starts. The sheep can land on captured window
-tops and fall off their edges. A local sprite sheet can replace the built-in
-artwork.
+tops and fall off their edges.
 
 The sheep occasionally naps on a window ledge or at the bottom of the screen,
-then gets up and resumes walking. Custom walking sheets hold their first frame
-while the sheep sleeps.
+then gets up and resumes walking.
 
 The snapshot is held in memory for the current run. This option is off by
 default because open documents and windows in the snapshot are visible to
@@ -78,22 +76,11 @@ nm -D --defined-only "$addon" | grep instantiate_screen_saver
 ldd "$addon"
 ```
 
-### Choose the sheep artwork
+### Sheep artwork
 
-The Haiku installer copies `resources/eSheep64-walk-local.png` when present.
-eSheep uses that sheet by default and falls back to its drawn sheep if the
-default sheet is missing or unreadable.
-
-In eSheep’s settings, select **Choose sprite sheet…** to override the default
-with another local PNG. ScreenSaver saves the selection. Select **Use default
-sheep** to clear it. A missing or unreadable custom sheet also uses the default.
-
-Use a PNG with four equally sized square walking frames across and two rows.
-Put the right-facing animation on the top row and the left-facing animation
-on the bottom row, in playback order. Frames can be up to 128 pixels square.
-For example, a sheet with 32-pixel frames is 128 × 64 pixels. Transparent
-pixels show the desktop scene underneath. To use Windows eSheep
-artwork locally, arrange your walking frames in this layout first.
+The install requires `resources/eSheep64-walk-local.png`. The saver uses this
+sheet for all sheep animation and cannot start if the installed PNG is missing
+or unreadable. An older saved sprite selection has no effect.
 
 ## Attribution and references
 

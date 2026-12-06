@@ -5,20 +5,15 @@
 
 #include <Autolock.h>
 #include <Bitmap.h>
-#include <Button.h>
 #include <CheckBox.h>
-#include <Entry.h>
-#include <FilePanel.h>
 #include <FindDirectory.h>
 #include <GroupLayout.h>
 #include <LayoutBuilder.h>
 #include <Locker.h>
 #include <Message.h>
-#include <Messenger.h>
 #include <OS.h>
 #include <Path.h>
 #include <ScreenSaver.h>
-#include <String.h>
 #include <StringView.h>
 #include <View.h>
 
@@ -29,37 +24,11 @@
 
 namespace {
 
-constexpr int kScale = 3;
-constexpr int kColumns = 22;
-constexpr int kRows = 13;
-constexpr int kWidth = kColumns * kScale;
-constexpr int kHeight = kRows * kScale;
-constexpr char kSpritePath[] = "sprite_path";
 constexpr char kDefaultSprite[] = "eSheep/eSheep64-walk-local.png";
 constexpr char kCaptureSetting[] = "capture_desktop";
 constexpr uint32 kCaptureDesktop = 'esCD';
-constexpr uint32 kChoose = 'esCH';
-constexpr uint32 kUseBuiltIn = 'esBI';
-
-constexpr char kBody[kRows][kColumns + 1] = {
-	".....ooooooooo........",
-	"...oohhhhhhhhovvvo....",
-	"..ohhhhhhhhhvlllmvo...",
-	".ohhhhhhhhhvlvvllvo...",
-	".ohhhhwwhhhvlvlmlvo...",
-	"owhhhwwwwwdovmmvvooo..",
-	"owhwwwwwwwwdovolceko..",
-	".owwwwwwwwddoocccckco.",
-	"..oddddddddocccccccpo.",
-	"....oooooo..oooooooo..",
-	"......................",
-	"......................",
-	"......................"
-};
-
 struct SpriteSettings {
 	BLocker lock;
-	BString path;
 	bool captureDesktop = false;
 };
 
@@ -67,98 +36,46 @@ class SheepConfig : public BView {
 public:
 	explicit SheepConfig(SpriteSettings& settings)
 		: BView("esheep settings", 0), fSettings(settings) {
-		fChoose = new BButton("Choose sprite sheet…",
-			new BMessage(kChoose));
-		fBuiltIn = new BButton("Use default sheep", new BMessage(kUseBuiltIn));
-		fStatus = new BStringView("sprite status", "Default sheep");
 		fCapture = new BCheckBox("Show a desktop snapshot",
 			new BMessage(kCaptureDesktop));
 		SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
 		BLayoutBuilder::Group<>(this, B_VERTICAL, B_USE_DEFAULT_SPACING)
 			.SetInsets(B_USE_DEFAULT_SPACING)
-			.Add(new BStringView("sprite label", "Sheep artwork"))
-			.Add(fStatus)
-			.Add(fChoose)
-			.Add(fBuiltIn)
 			.Add(fCapture)
 			.Add(new BStringView("capture notice",
 				"Open windows may be visible while the saver runs."))
 			.AddGlue();
 		BAutolock lock(fSettings.lock);
 		fCapture->SetValue(fSettings.captureDesktop ? B_CONTROL_ON : B_CONTROL_OFF);
-		if (fSettings.path.Length() != 0)
-			fStatus->SetText("Custom sprite sheet selected");
 	}
 //---------------------------------------------------------------------------------------------------------------------------------//
 
 
 	void AttachedToWindow() override {
-		fChoose->SetTarget(this);
-		fBuiltIn->SetTarget(this);
 		fCapture->SetTarget(this);
 	}
 //---------------------------------------------------------------------------------------------------------------------------------//
 
 
 	void MessageReceived(BMessage* message) override {
-		switch (message->what) {
-			case kCaptureDesktop: {
-				BAutolock lock(fSettings.lock);
-				fSettings.captureDesktop = fCapture->Value() == B_CONTROL_ON;
-				break;
-			}
-			case kChoose: {
-				if (!fPanel) {
-					BMessenger target(this);
-					fPanel = std::make_unique<BFilePanel>(B_OPEN_PANEL,
-						&target, nullptr, B_FILE_NODE, false);
-				}
-				fPanel->Show();
-				break;
-			}
-			case kUseBuiltIn: {
-				BAutolock lock(fSettings.lock);
-				fSettings.path.Truncate(0);
-				fStatus->SetText("Default sheep");
-				break;
-			}
-			case B_REFS_RECEIVED: {
-				entry_ref ref;
-				BPath path;
-				if (message->FindRef("refs", &ref) != B_OK
-					|| BEntry(&ref, true).GetPath(&path) != B_OK
-					|| !LoadSprites(path.Path())) {
-					fStatus->SetText("Invalid walking sprite sheet");
-					break;
-				}
-				BAutolock lock(fSettings.lock);
-				fSettings.path = path.Path();
-				fStatus->SetText("Custom sprite sheet selected");
-				break;
-			}
-			default:
-				BView::MessageReceived(message);
-		}
+		if (message->what == kCaptureDesktop) {
+			BAutolock lock(fSettings.lock);
+			fSettings.captureDesktop = fCapture->Value() == B_CONTROL_ON;
+		} else
+			BView::MessageReceived(message);
 	}
 //---------------------------------------------------------------------------------------------------------------------------------//
 
 
 private:
 	SpriteSettings& fSettings;
-	BButton* fChoose;
-	BButton* fBuiltIn;
-	BStringView* fStatus;
 	BCheckBox* fCapture;
-	std::unique_ptr<BFilePanel> fPanel;
 };
 
 class SheepSaver : public BScreenSaver {
 public:
 	SheepSaver(BMessage* settings, image_id image)
 		: BScreenSaver(settings, image) {
-		const char* path;
-		if (settings && settings->FindString(kSpritePath, &path) == B_OK)
-			fSettings.path = path;
 		if (settings)
 			settings->FindBool(kCaptureSetting, &fSettings.captureDesktop);
 	}
@@ -176,9 +93,7 @@ public:
 		BAutolock lock(fSettings.lock);
 		if (!settings)
 			return B_BAD_VALUE;
-		const status_t status = settings->AddString(kSpritePath, fSettings.path.String());
-		return status == B_OK
-			? settings->AddBool(kCaptureSetting, fSettings.captureDesktop) : status;
+		return settings->AddBool(kCaptureSetting, fSettings.captureDesktop);
 	}
 //---------------------------------------------------------------------------------------------------------------------------------//
 
@@ -189,8 +104,17 @@ public:
 
 		fWalk = {};
 		fFirstFrame = true;
-		fLoadedPath = "";
-		fSprites.reset();
+		BPath spritePath;
+		status_t status = find_directory(B_USER_NONPACKAGED_DATA_DIRECTORY, &spritePath);
+		if (status == B_OK)
+			status = spritePath.Append(kDefaultSprite);
+		if (status != B_OK)
+			return status;
+
+		fSprites = LoadSprites(spritePath.Path());
+		if (!fSprites)
+			return B_BAD_DATA;
+
 		fDesktop = {};
 		bool captureDesktop;
 		{
@@ -264,26 +188,9 @@ private:
 
 
 	void DrawScene(BView* view) {
-		BString path;
-		{
-			BAutolock lock(fSettings.lock);
-			path = fSettings.path;
-		}
-		if (fFirstFrame || path != fLoadedPath) {
-			fSprites = LoadSprites(path.String());
-			if (!fSprites) {
-				BPath defaultPath;
-				if (find_directory(B_USER_NONPACKAGED_DATA_DIRECTORY, &defaultPath) == B_OK
-					&& defaultPath.Append(kDefaultSprite) == B_OK)
-					fSprites = LoadSprites(defaultPath.Path());
-			}
-			fLoadedPath = path;
-		}
-
 		const BRect bounds = view->Bounds();
-		const int width = fSprites
-			? (fSprites->Bounds().IntegerWidth() + 1) / 4 : kWidth;
-		const int height = fSprites ? width : kHeight;
+		const int width = (fSprites->Bounds().IntegerWidth() + 1) / 4;
+		const int height = width;
 		const int travel = std::max(0, bounds.IntegerWidth() + 1 - width);
 		const float floor = bounds.bottom;
 		view->SetDrawingMode(B_OP_COPY);
@@ -338,56 +245,14 @@ private:
 			view->DrawString("z z", BPoint(x + width / 2 - 1, labelY - 1));
 		}
 
-		if (fSprites) {
-			const BRect destination(x, y, x + width - 1, y + height - 1);
-			BRect source(0, 0, width - 1, height - 1);
-			source.OffsetBy(width * (resting ? 0 : fWalk.gait / 2),
-				fWalk.direction < 0 ? height : 0);
-			view->SetDrawingMode(B_OP_ALPHA);
-			view->SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
-			view->DrawBitmap(fSprites.get(), source, destination);
-			view->SetDrawingMode(B_OP_COPY);
-			return;
-		}
-
-		for (int row = 0; row < kRows; ++row) {
-			for (int column = 0; column < kColumns; ++column) {
-				char pixel = kBody[row][column];
-				if (pixel == '.')
-					continue;
-				if (resting && (pixel == 'k' || pixel == 'e'))
-					pixel = row == 7 && pixel == 'k' ? 'k' : 'c';
-				switch (pixel) {
-					case 'h': view->SetHighColor(255, 250, 215); break;
-					case 'w': view->SetHighColor(250, 226, 131); break;
-					case 'd': view->SetHighColor(213, 173, 78); break;
-					case 'c': view->SetHighColor(232, 170, 133); break;
-					case 'v': view->SetHighColor(76, 28, 91); break;
-					case 'm': view->SetHighColor(159, 55, 170); break;
-					case 'l': view->SetHighColor(230, 118, 215); break;
-					case 'p': view->SetHighColor(183, 118, 115); break;
-					case 'e': view->SetHighColor(255, 253, 245); break;
-					case 'k': view->SetHighColor(17, 22, 29); break;
-					default: view->SetHighColor(53, 43, 54); break;
-				}
-				DrawPixel(view, x, y + (resting ? 3 * kScale : 0), column, row);
-			}
-		}
-
-		if (resting)
-			return;
-
-		view->SetHighColor(53, 43, 54);
-		constexpr int offsets[] = { -1, 0, 1, 0 };
-		const int stride = fLanding.speed == 0 ? offsets[fWalk.gait / 2] : 1;
-		DrawPixel(view, x, y, 6, 10);
-		DrawPixel(view, x, y, 9, 10);
-		DrawPixel(view, x, y, 6 + stride, 11);
-		DrawPixel(view, x, y, 9 - stride, 11);
-		if (stride <= 0 || fLanding.speed != 0)
-			DrawPixel(view, x, y, 6 + stride, 12);
-		if (stride >= 0)
-			DrawPixel(view, x, y, 9 - stride, 12);
+		const BRect destination(x, y, x + width - 1, y + height - 1);
+		BRect source(0, 0, width - 1, height - 1);
+		source.OffsetBy(width * (resting ? 0 : fWalk.gait / 2),
+			fWalk.direction < 0 ? height : 0);
+		view->SetDrawingMode(B_OP_ALPHA);
+		view->SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+		view->DrawBitmap(fSprites.get(), source, destination);
+		view->SetDrawingMode(B_OP_COPY);
 	}
 //---------------------------------------------------------------------------------------------------------------------------------//
 
@@ -443,16 +308,6 @@ private:
 //---------------------------------------------------------------------------------------------------------------------------------//
 
 
-	void DrawPixel(BView* view, float left, float top, int column, int row) {
-		if (fWalk.direction < 0)
-			column = kColumns - 1 - column;
-		const float x = left + column * kScale;
-		const float y = top + row * kScale;
-		view->FillRect(BRect(x, y, x + kScale - 1, y + kScale - 1));
-	}
-//---------------------------------------------------------------------------------------------------------------------------------//
-
-
 	esheep::Walk fWalk;
 	static constexpr bigtime_t kRefreshInterval = 15 * 60 * 1000000LL;
 	static constexpr bigtime_t kRefreshDuration = 2500000;
@@ -462,7 +317,6 @@ private:
 	esheep::Landing fLanding;
 	bool fFirstFrame = true;
 	mutable SpriteSettings fSettings;
-	BString fLoadedPath;
 	std::unique_ptr<BBitmap> fSprites;
 	std::unique_ptr<BBitmap> fFrame;
 	BView* fFrameView = nullptr;
