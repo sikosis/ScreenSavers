@@ -16,7 +16,8 @@ struct Landing {
 	float foot = 0;
 	float speed = 0;
 
-	void Step(float centre, float floor, const std::array<Ledge, 2>& ledges) {
+	template<typename Ledges>
+	void Step(float centre, float floor, const Ledges& ledges) {
 		speed = std::min(speed + 0.65f, 22.0f);
 		float support = floor;
 		for (const Ledge& ledge : ledges) {

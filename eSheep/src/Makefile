@@ -2,10 +2,11 @@ NAME = eSheep
 TARGET_DIR = .
 TYPE = SHARED
 APP_MIME_SIG = application/x-vnd.sikosis-eSheep
-SRCS = eSheep.cpp SpriteBitmap.cpp
+SRCS = eSheep.cpp SpriteBitmap.cpp DesktopSnapshot.cpp
 LIBS = be tracker translation $(STDCPPLIBS)
 SYSTEM_INCLUDE_PATHS = \
-	$(shell findpaths B_FIND_PATH_HEADERS_DIRECTORY)/os/add-ons/screen_saver
+	$(shell findpaths B_FIND_PATH_HEADERS_DIRECTORY)/os/add-ons/screen_saver \
+	$(shell findpaths B_FIND_PATH_HEADERS_DIRECTORY)/private/interface
 WARNINGS = ALL
 COMPILER_FLAGS = -std=c++17
 # The ScreenSaver host supplies BScreenSaver symbols when it loads the add-on.

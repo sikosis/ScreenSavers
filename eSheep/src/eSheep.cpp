@@ -1,3 +1,4 @@
+#include "DesktopSnapshot.h"
 #include "Landing.h"
 #include "SpriteBitmap.h"
 #include "Walk.h"
@@ -5,6 +6,7 @@
 #include <Autolock.h>
 #include <Bitmap.h>
 #include <Button.h>
+#include <CheckBox.h>
 #include <Entry.h>
 #include <FilePanel.h>
 #include <GroupLayout.h>
@@ -12,12 +14,14 @@
 #include <Locker.h>
 #include <Message.h>
 #include <Messenger.h>
+#include <OS.h>
 #include <Path.h>
 #include <ScreenSaver.h>
 #include <String.h>
 #include <StringView.h>
 #include <View.h>
 
+#include <cmath>
 #include <memory>
 #include <new>
 #include <utility>
@@ -30,6 +34,8 @@ constexpr int kRows = 13;
 constexpr int kWidth = kColumns * kScale;
 constexpr int kHeight = kRows * kScale;
 constexpr char kSpritePath[] = "sprite_path";
+constexpr char kCaptureSetting[] = "capture_desktop";
+constexpr uint32 kCaptureDesktop = 'esCD';
 constexpr uint32 kChoose = 'esCH';
 constexpr uint32 kUseBuiltIn = 'esBI';
 
@@ -49,31 +55,10 @@ constexpr char kBody[kRows][kColumns + 1] = {
 	"......................"
 };
 
-void DrawDesktopWindow(BView* view, BRect frame, const char* title) {
-	view->SetHighColor(33, 63, 77);
-	BRect shadow(frame);
-	shadow.OffsetBy(3, 4);
-	view->FillRect(shadow);
-	view->SetHighColor(226, 234, 232);
-	view->FillRect(frame);
-	view->SetHighColor(153, 181, 188);
-	for (float y = frame.top + 21; y < frame.bottom - 4; y += 8)
-		view->StrokeLine(BPoint(frame.left + 5, y),
-			BPoint(frame.left + frame.Width() * 0.66f, y));
-	view->SetHighColor(250, 195, 77);
-	view->FillRect(BRect(frame.left, frame.top,
-		frame.right, std::min(frame.top + 14, frame.bottom)));
-	if (frame.Width() > 58 && frame.Height() > 15) {
-		view->SetHighColor(55, 48, 36);
-		view->DrawString(title, BPoint(frame.left + 5, frame.top + 11));
-	}
-}
-//---------------------------------------------------------------------------------------------------------------------------------//
-
-
 struct SpriteSettings {
 	BLocker lock;
 	BString path;
+	bool captureDesktop = false;
 };
 
 class SheepConfig : public BView {
@@ -84,6 +69,8 @@ public:
 			new BMessage(kChoose));
 		fBuiltIn = new BButton("Use built-in sheep", new BMessage(kUseBuiltIn));
 		fStatus = new BStringView("sprite status", "Built-in sheep");
+		fCapture = new BCheckBox("Show a desktop snapshot",
+			new BMessage(kCaptureDesktop));
 		SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
 		BLayoutBuilder::Group<>(this, B_VERTICAL, B_USE_DEFAULT_SPACING)
 			.SetInsets(B_USE_DEFAULT_SPACING)
@@ -91,8 +78,12 @@ public:
 			.Add(fStatus)
 			.Add(fChoose)
 			.Add(fBuiltIn)
+			.Add(fCapture)
+			.Add(new BStringView("capture notice",
+				"Open windows may be visible while the saver runs."))
 			.AddGlue();
 		BAutolock lock(fSettings.lock);
+		fCapture->SetValue(fSettings.captureDesktop ? B_CONTROL_ON : B_CONTROL_OFF);
 		if (fSettings.path.Length() != 0)
 			fStatus->SetText("Custom sprite sheet selected");
 	}
@@ -102,12 +93,18 @@ public:
 	void AttachedToWindow() override {
 		fChoose->SetTarget(this);
 		fBuiltIn->SetTarget(this);
+		fCapture->SetTarget(this);
 	}
 //---------------------------------------------------------------------------------------------------------------------------------//
 
 
 	void MessageReceived(BMessage* message) override {
 		switch (message->what) {
+			case kCaptureDesktop: {
+				BAutolock lock(fSettings.lock);
+				fSettings.captureDesktop = fCapture->Value() == B_CONTROL_ON;
+				break;
+			}
 			case kChoose: {
 				if (!fPanel) {
 					BMessenger target(this);
@@ -149,6 +146,7 @@ private:
 	BButton* fChoose;
 	BButton* fBuiltIn;
 	BStringView* fStatus;
+	BCheckBox* fCapture;
 	std::unique_ptr<BFilePanel> fPanel;
 };
 
@@ -159,6 +157,8 @@ public:
 		const char* path;
 		if (settings && settings->FindString(kSpritePath, &path) == B_OK)
 			fSettings.path = path;
+		if (settings)
+			settings->FindBool(kCaptureSetting, &fSettings.captureDesktop);
 	}
 //---------------------------------------------------------------------------------------------------------------------------------//
 
@@ -172,13 +172,16 @@ public:
 
 	status_t SaveState(BMessage* settings) const override {
 		BAutolock lock(fSettings.lock);
-		return settings ? settings->AddString(kSpritePath, fSettings.path.String())
-			: B_BAD_VALUE;
+		if (!settings)
+			return B_BAD_VALUE;
+		const status_t status = settings->AddString(kSpritePath, fSettings.path.String());
+		return status == B_OK
+			? settings->AddBool(kCaptureSetting, fSettings.captureDesktop) : status;
 	}
 //---------------------------------------------------------------------------------------------------------------------------------//
 
 
-	status_t StartSaver(BView* view, bool) override {
+	status_t StartSaver(BView* view, bool preview) override {
 		if (!view)
 			return B_BAD_VALUE;
 
@@ -186,6 +189,18 @@ public:
 		fFirstFrame = true;
 		fLoadedPath = "";
 		fSprites.reset();
+		fDesktop = {};
+		fLedges.clear();
+		fSceneBounds = BRect();
+		bool captureDesktop;
+		{
+			BAutolock lock(fSettings.lock);
+			captureDesktop = fSettings.captureDesktop;
+		}
+		if (!preview && captureDesktop)
+			fDesktop.Capture();
+		fNextRefresh = system_time() + kRefreshInterval;
+		fRefreshStarted = 0;
 		view->SetViewColor(B_TRANSPARENT_COLOR);
 		SetTickSize(40000);
 		return B_OK;
@@ -195,6 +210,7 @@ public:
 
 	void StopSaver() override {
 		fSprites.reset();
+		fDesktop = {};
 	}
 //---------------------------------------------------------------------------------------------------------------------------------//
 
@@ -218,19 +234,43 @@ public:
 			? (fSprites->Bounds().IntegerWidth() + 1) / 4 : kWidth;
 		const int height = fSprites ? width : kHeight;
 		const int travel = std::max(0, bounds.IntegerWidth() + 1 - width);
-		const float floor = bounds.top + bounds.Height() * 0.94f;
-		const BRect high(bounds.left + bounds.Width() * 0.14f,
-			bounds.top + bounds.Height() * 0.43f,
-			bounds.left + bounds.Width() * 0.50f,
-			bounds.top + bounds.Height() * 0.65f);
-		const BRect low(bounds.left + bounds.Width() * 0.45f,
-			bounds.top + bounds.Height() * 0.69f,
-			bounds.left + bounds.Width() * 0.80f,
-			bounds.top + bounds.Height() * 0.90f);
-		const std::array<esheep::Ledge, 2> ledges {{
-			{ high.left, high.right, high.top },
-			{ low.left, low.right, low.top }
-		}};
+		const float floor = bounds.bottom;
+		view->SetDrawingMode(B_OP_COPY);
+		if (fDesktop.bitmap) {
+			const BRect source = fDesktop.bitmap->Bounds();
+			view->DrawBitmap(fDesktop.bitmap.get(), source, bounds);
+			const bigtime_t now = system_time();
+			if (now >= fNextRefresh) {
+				fRefreshStarted = now;
+				fNextRefresh = now + kRefreshInterval;
+				fFirstFrame = true;
+			}
+			if (fRefreshStarted != 0 && now - fRefreshStarted < kRefreshDuration) {
+				const float progress = static_cast<float>(now - fRefreshStarted)
+					/ kRefreshDuration;
+				const float covered = 1.0f - std::abs(2.0f * progress - 1.0f);
+				view->SetHighColor(15, 23, 33);
+				view->FillRect(BRect(bounds.left, bounds.top, bounds.right,
+					bounds.top + bounds.Height() * covered));
+				return;
+			}
+		} else {
+			view->SetHighColor(48, 111, 130);
+			view->FillRect(bounds);
+		}
+
+		if (fDesktop.bitmap && fSceneBounds != bounds) {
+			fSceneBounds = bounds;
+			const BRect source = fDesktop.bitmap->Bounds();
+			const float scaleX = bounds.Width() / std::max(1.0f, source.Width());
+			const float scaleY = bounds.Height() / std::max(1.0f, source.Height());
+			fLedges.clear();
+			fLedges.reserve(fDesktop.windows.size());
+			for (const BRect& frame : fDesktop.windows)
+				fLedges.push_back({ bounds.left + frame.left * scaleX,
+					bounds.left + frame.right * scaleX,
+					bounds.top + frame.top * scaleY });
+		}
 		const int previousDirection = fWalk.direction;
 		fWalk.Step(travel);
 		if (fFirstFrame || previousDirection != fWalk.direction) {
@@ -239,15 +279,8 @@ public:
 			fFirstFrame = false;
 		}
 		const float x = bounds.left + fWalk.x;
-		fLanding.Step(x + width * 0.5f, floor, ledges);
+		fLanding.Step(x + width * 0.5f, floor, fLedges);
 		const float y = std::max(bounds.top, fLanding.foot - height + 1);
-		view->SetDrawingMode(B_OP_COPY);
-		view->SetHighColor(48, 111, 130);
-		view->FillRect(bounds);
-		DrawDesktopWindow(view, low, "Terminal");
-		DrawDesktopWindow(view, high, "Tracker");
-		view->SetHighColor(183, 201, 205);
-		view->FillRect(BRect(bounds.left, floor, bounds.right, bounds.bottom));
 
 		if (fSprites) {
 			const BRect destination(x, y, x + width - 1, y + height - 1);
@@ -304,6 +337,13 @@ private:
 
 
 	esheep::Walk fWalk;
+	static constexpr bigtime_t kRefreshInterval = 15 * 60 * 1000000LL;
+	static constexpr bigtime_t kRefreshDuration = 2500000;
+	DesktopSnapshot fDesktop;
+	BRect fSceneBounds;
+	std::vector<esheep::Ledge> fLedges;
+	bigtime_t fNextRefresh = 0;
+	bigtime_t fRefreshStarted = 0;
 	esheep::Landing fLanding;
 	bool fFirstFrame = true;
 	mutable SpriteSettings fSettings;

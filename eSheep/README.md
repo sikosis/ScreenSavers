@@ -4,10 +4,20 @@
 original 1990s Windows desktop sheep and Adriano Petrucci's modern eSheep
 revival. Select and configure it in **Preferences → ScreenSaver**.
 
-The built-in pixel sheep walks across a simulated Haiku desktop. It lands on
-window tops, drops off their edges and walks along the bottom of the scene.
-The Tracker and Terminal windows are drawn by the saver. A local sprite sheet
-can replace the built-in artwork.
+Enable **Show a desktop snapshot** in eSheep’s settings to capture the desktop
+when the full-screen saver starts. The sheep can land on captured window
+tops and fall off their edges. A local sprite sheet can replace the built-in
+artwork.
+
+The snapshot is held in memory for the current run. This option is off by
+default because open documents and windows in the snapshot are visible to
+anyone looking at the screen while the saver runs. The preferences preview
+and failed captures use a plain background. Window ledges require Haiku’s
+private window metadata header at build time.
+
+Every 15 minutes of a full-screen snapshot run, a short wipe covers the scene
+and reveals the original capture with the sheep reset. A fresh desktop
+capture is taken on the next activation.
 
 ## Project goals
 

@@ -3,6 +3,7 @@
 #include "../src/Walk.h"
 
 #include <cassert>
+#include <vector>
 
 int main() {
 	const std::array<esheep::Ledge, 2> ledges {{
@@ -19,6 +20,11 @@ int main() {
 	assert(landing.foot == 60 && landing.speed == 0);
 	for (int tick = 0; tick < 20; ++tick)
 		landing.Step(80, 100, ledges);
+	assert(landing.foot == 100 && landing.speed == 0);
+	landing = {};
+	const std::vector<esheep::Ledge> noWindows;
+	for (int tick = 0; tick < 30; ++tick)
+		landing.Step(35, 100, noWindows);
 	assert(landing.foot == 100 && landing.speed == 0);
 
 	assert(esheep::SpriteFrameSize(128, 64) == 32);
