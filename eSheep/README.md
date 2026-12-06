@@ -4,14 +4,14 @@
 original 1990s Windows desktop sheep and Adriano Petrucci's modern eSheep
 revival. Select and configure it in **Preferences → ScreenSaver**.
 
-The built-in pixel sheep appears near the lower part of the screen and walks
-across it, turning at the edges. In the preferences preview it appears at
-mid-height so it is easy to spot. A local sprite sheet can replace the
-built-in artwork.
+The built-in pixel sheep walks across a simulated Haiku desktop. It lands on
+window tops, drops off their edges and walks along the bottom of the scene.
+The Tracker and Terminal windows are drawn by the saver. A local sprite sheet
+can replace the built-in artwork.
 
 ## Project goals
 
-- Add falling, sleeping and simulated platforms to the screen saver scene.
+- Add sleeping and other idle animations.
 - Support multiple sheep and simple flock interactions.
 - Keep the simulation and animation state independent of the Haiku user
   interface so that behaviour can be tested on other hosts.
@@ -75,7 +75,7 @@ Use a PNG with four equally sized square walking frames across and two rows.
 Put the right-facing animation on the top row and the left-facing animation
 on the bottom row, in playback order. Frames can be up to 128 pixels square.
 For example, a sheet with 32-pixel frames is 128 × 64 pixels. Transparent
-pixels show the screen saver’s black background. To use Windows eSheep
+pixels show the desktop scene underneath. To use Windows eSheep
 artwork locally, arrange your walking frames in this layout first.
 
 ## Attribution and references

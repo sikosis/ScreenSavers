@@ -1,9 +1,26 @@
+#include "../src/Landing.h"
 #include "../src/SpriteSheet.h"
 #include "../src/Walk.h"
 
 #include <cassert>
 
 int main() {
+	const std::array<esheep::Ledge, 2> ledges {{
+		{ 10, 40, 30 }, { 30, 70, 60 }
+	}};
+	esheep::Landing landing;
+	for (int tick = 0; tick < 20; ++tick)
+		landing.Step(35, 100, ledges);
+	assert(landing.foot == 30 && landing.speed == 0);
+	landing.Step(41, 100, ledges);
+	assert(landing.foot > 30 && landing.foot < 60);
+	for (int tick = 0; tick < 20; ++tick)
+		landing.Step(41, 100, ledges);
+	assert(landing.foot == 60 && landing.speed == 0);
+	for (int tick = 0; tick < 20; ++tick)
+		landing.Step(80, 100, ledges);
+	assert(landing.foot == 100 && landing.speed == 0);
+
 	assert(esheep::SpriteFrameSize(128, 64) == 32);
 	assert(esheep::SpriteFrameSize(512, 256) == 128);
 	assert(esheep::SpriteFrameSize(516, 258) == 0);

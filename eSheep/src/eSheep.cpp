@@ -1,3 +1,4 @@
+#include "Landing.h"
 #include "SpriteBitmap.h"
 #include "Walk.h"
 
@@ -24,8 +25,8 @@
 namespace {
 
 constexpr int kScale = 3;
-constexpr int kColumns = 16;
-constexpr int kRows = 10;
+constexpr int kColumns = 22;
+constexpr int kRows = 13;
 constexpr int kWidth = kColumns * kScale;
 constexpr int kHeight = kRows * kScale;
 constexpr char kSpritePath[] = "sprite_path";
@@ -33,17 +34,42 @@ constexpr uint32 kChoose = 'esCH';
 constexpr uint32 kUseBuiltIn = 'esBI';
 
 constexpr char kBody[kRows][kColumns + 1] = {
-	"................",
-	"....ooooo.......",
-	"..oowwwwwoo..o..",
-	".owwwwwwwwwooso.",
-	".owwwwwwwwwosoo.",
-	"..owwwwwwwwooso.",
-	"...ooowwooo.oo..",
-	"......oo........",
-	"................",
-	"................"
+	".....oo..ooo..........",
+	"...oohhoohhhoo........",
+	"..ohhhhhwhhwwhoo..oo..",
+	".oohwhhwwhhwwhho.oppo.",
+	".owwhhhwwwhwwwhhoocco.",
+	"oowwwwwwwwwwwwhocccko.",
+	".odwwdwwwwdwwwoccccco.",
+	"..oddddddddwwdoccpcco.",
+	"...oodddddddoooooo....",
+	".....oooooooo.........",
+	"......................",
+	"......................",
+	"......................"
 };
+
+void DrawDesktopWindow(BView* view, BRect frame, const char* title) {
+	view->SetHighColor(33, 63, 77);
+	BRect shadow(frame);
+	shadow.OffsetBy(3, 4);
+	view->FillRect(shadow);
+	view->SetHighColor(226, 234, 232);
+	view->FillRect(frame);
+	view->SetHighColor(153, 181, 188);
+	for (float y = frame.top + 21; y < frame.bottom - 4; y += 8)
+		view->StrokeLine(BPoint(frame.left + 5, y),
+			BPoint(frame.left + frame.Width() * 0.66f, y));
+	view->SetHighColor(250, 195, 77);
+	view->FillRect(BRect(frame.left, frame.top,
+		frame.right, std::min(frame.top + 14, frame.bottom)));
+	if (frame.Width() > 58 && frame.Height() > 15) {
+		view->SetHighColor(55, 48, 36);
+		view->DrawString(title, BPoint(frame.left + 5, frame.top + 11));
+	}
+}
+//---------------------------------------------------------------------------------------------------------------------------------//
+
 
 struct SpriteSettings {
 	BLocker lock;
@@ -152,13 +178,12 @@ public:
 //---------------------------------------------------------------------------------------------------------------------------------//
 
 
-	status_t StartSaver(BView* view, bool preview) override {
+	status_t StartSaver(BView* view, bool) override {
 		if (!view)
 			return B_BAD_VALUE;
 
 		fWalk = {};
 		fFirstFrame = true;
-		fPreview = preview;
 		fLoadedPath = "";
 		fSprites.reset();
 		view->SetViewColor(B_TRANSPARENT_COLOR);
@@ -193,17 +218,36 @@ public:
 			? (fSprites->Bounds().IntegerWidth() + 1) / 4 : kWidth;
 		const int height = fSprites ? width : kHeight;
 		const int travel = std::max(0, bounds.IntegerWidth() + 1 - width);
-		if (fFirstFrame) {
-			fWalk.x = travel / 2;
+		const float floor = bounds.top + bounds.Height() * 0.94f;
+		const BRect high(bounds.left + bounds.Width() * 0.14f,
+			bounds.top + bounds.Height() * 0.43f,
+			bounds.left + bounds.Width() * 0.50f,
+			bounds.top + bounds.Height() * 0.65f);
+		const BRect low(bounds.left + bounds.Width() * 0.45f,
+			bounds.top + bounds.Height() * 0.69f,
+			bounds.left + bounds.Width() * 0.80f,
+			bounds.top + bounds.Height() * 0.90f);
+		const std::array<esheep::Ledge, 2> ledges {{
+			{ high.left, high.right, high.top },
+			{ low.left, low.right, low.top }
+		}};
+		const int previousDirection = fWalk.direction;
+		fWalk.Step(travel);
+		if (fFirstFrame || previousDirection != fWalk.direction) {
+			fWalk.x = fWalk.direction > 0 ? travel / 4 : travel * 3 / 4;
+			fLanding = { std::min(floor, bounds.top + height), 0 };
 			fFirstFrame = false;
-		} else
-			fWalk.Step(travel);
+		}
 		const float x = bounds.left + fWalk.x;
-		const float verticalTravel = std::max(0.0f, bounds.Height() + 1 - height);
-		const float y = bounds.top + verticalTravel * (fPreview ? 0.5f : 0.85f);
+		fLanding.Step(x + width * 0.5f, floor, ledges);
+		const float y = std::max(bounds.top, fLanding.foot - height + 1);
 		view->SetDrawingMode(B_OP_COPY);
-		view->SetLowColor(0, 0, 0);
-		view->FillRect(bounds, B_SOLID_LOW);
+		view->SetHighColor(48, 111, 130);
+		view->FillRect(bounds);
+		DrawDesktopWindow(view, low, "Terminal");
+		DrawDesktopWindow(view, high, "Tracker");
+		view->SetHighColor(183, 201, 205);
+		view->FillRect(BRect(bounds.left, floor, bounds.right, bounds.bottom));
 
 		if (fSprites) {
 			const BRect destination(x, y, x + width - 1, y + height - 1);
@@ -222,22 +266,28 @@ public:
 				const char pixel = kBody[row][column];
 				if (pixel == '.')
 					continue;
-				if (pixel == 'w')
-					view->SetHighColor(248, 233, 196);
-				else if (pixel == 's')
-					view->SetHighColor(187, 138, 111);
-				else
-					view->SetHighColor(86, 83, 97);
+				switch (pixel) {
+					case 'h': view->SetHighColor(255, 250, 224); break;
+					case 'w': view->SetHighColor(241, 227, 194); break;
+					case 'd': view->SetHighColor(193, 176, 153); break;
+					case 'c': view->SetHighColor(149, 105, 85); break;
+					case 'p': view->SetHighColor(221, 161, 147); break;
+					case 'k': view->SetHighColor(17, 22, 29); break;
+					default: view->SetHighColor(53, 43, 54); break;
+				}
 				DrawPixel(view, x, y, column, row);
 			}
 		}
 
-		view->SetHighColor(127, 121, 132);
-		const bool stride = fWalk.gait < 4;
-		DrawPixel(view, x, y, 4, 7);
-		DrawPixel(view, x, y, 10, 7);
-		DrawPixel(view, x, y, stride ? 4 : 5, 8);
-		DrawPixel(view, x, y, stride ? 11 : 10, 8);
+		view->SetHighColor(53, 43, 54);
+		constexpr int offsets[] = { -1, 0, 1, 0 };
+		const int stride = fLanding.speed == 0 ? offsets[fWalk.gait / 2] : 1;
+		DrawPixel(view, x, y, 6, 10);
+		DrawPixel(view, x, y, 12, 10);
+		DrawPixel(view, x, y, 6 + stride, 11);
+		DrawPixel(view, x, y, 12 - stride, 11);
+		DrawPixel(view, x, y, 6 + stride, 12);
+		DrawPixel(view, x, y, 12 - stride, 12);
 	}
 //---------------------------------------------------------------------------------------------------------------------------------//
 
@@ -254,8 +304,8 @@ private:
 
 
 	esheep::Walk fWalk;
+	esheep::Landing fLanding;
 	bool fFirstFrame = true;
-	bool fPreview = false;
 	mutable SpriteSettings fSettings;
 	BString fLoadedPath;
 	std::unique_ptr<BBitmap> fSprites;

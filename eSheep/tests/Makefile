@@ -7,5 +7,5 @@ TARGET = esheep-test
 test: $(TARGET)
 	./$(TARGET)
 
-$(TARGET): WalkTest.cpp ../src/Walk.h ../src/SpriteSheet.h
+$(TARGET): WalkTest.cpp ../src/Walk.h ../src/SpriteSheet.h ../src/Landing.h
 	$(CXX) $(CXXFLAGS) WalkTest.cpp -o $(TARGET)
