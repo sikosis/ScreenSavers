@@ -27,6 +27,14 @@ int main() {
 		landing.Step(35, 100, noWindows);
 	assert(landing.foot == 100 && landing.speed == 0);
 
+	const std::vector<esheep::Ledge> snapshotLedges {{ 0.25f, 0.75f, 0.5f }};
+	for (float height : { 100.0f, 200.0f }) {
+		landing = { 10, 0 };
+		for (int tick = 0; tick < 30; ++tick)
+			landing.Step(0.5f, 10 + height, snapshotLedges, 10, height);
+		assert(landing.foot == 10 + height / 2 && landing.speed == 0);
+	}
+
 	assert(esheep::SpriteFrameSize(128, 64) == 32);
 	assert(esheep::SpriteFrameSize(512, 256) == 128);
 	assert(esheep::SpriteFrameSize(516, 258) == 0);

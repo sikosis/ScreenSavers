@@ -17,13 +17,15 @@ struct Landing {
 	float speed = 0;
 
 	template<typename Ledges>
-	void Step(float centre, float floor, const Ledges& ledges) {
+	void Step(float centre, float floor, const Ledges& ledges,
+		float top = 0, float height = 1) {
 		speed = std::min(speed + 0.65f, 22.0f);
 		float support = floor;
 		for (const Ledge& ledge : ledges) {
+			const float ledgeTop = top + ledge.top * height;
 			if (centre >= ledge.left && centre <= ledge.right
-				&& foot <= ledge.top)
-				support = std::min(support, ledge.top);
+				&& foot <= ledgeTop)
+				support = std::min(support, ledgeTop);
 		}
 		foot = std::min(foot + speed, support);
 		if (foot == support)

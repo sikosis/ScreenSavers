@@ -11,7 +11,7 @@
 
 void DesktopSnapshot::Capture() {
 	bitmap.reset();
-	windows.clear();
+	ledges.clear();
 	BScreen screen;
 	if (!screen.IsValid())
 		return;
@@ -26,6 +26,8 @@ void DesktopSnapshot::Capture() {
 
 #if __has_include(<WindowInfo.h>)
 	const BRect screenFrame = screen.Frame();
+	const float width = std::max(1.0f, screenFrame.Width());
+	const float height = std::max(1.0f, screenFrame.Height());
 	int32* tokens = nullptr;
 	int32 count = 0;
 	const status_t windowStatus = BPrivate::get_window_order(current_workspace(),
@@ -46,7 +48,8 @@ void DesktopSnapshot::Capture() {
 		frame = frame & screenFrame;
 		if (frame.IsValid()) {
 			frame.OffsetBy(-screenFrame.left, -screenFrame.top);
-			windows.push_back(frame);
+			ledges.push_back({ frame.left / width, frame.right / width,
+				frame.top / height });
 		}
 	}
 #endif

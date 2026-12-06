@@ -190,8 +190,6 @@ public:
 		fLoadedPath = "";
 		fSprites.reset();
 		fDesktop = {};
-		fLedges.clear();
-		fSceneBounds = BRect();
 		bool captureDesktop;
 		{
 			BAutolock lock(fSettings.lock);
@@ -305,18 +303,6 @@ private:
 			view->FillRect(bounds);
 		}
 
-		if (fDesktop.bitmap && fSceneBounds != bounds) {
-			fSceneBounds = bounds;
-			const BRect source = fDesktop.bitmap->Bounds();
-			const float scaleX = bounds.Width() / std::max(1.0f, source.Width());
-			const float scaleY = bounds.Height() / std::max(1.0f, source.Height());
-			fLedges.clear();
-			fLedges.reserve(fDesktop.windows.size());
-			for (const BRect& frame : fDesktop.windows)
-				fLedges.push_back({ bounds.left + frame.left * scaleX,
-					bounds.left + frame.right * scaleX,
-					bounds.top + frame.top * scaleY });
-		}
 		const int previousDirection = fWalk.direction;
 		const bool resting = !fFirstFrame
 			&& fWalk.Rest(fLanding.speed == 0);
@@ -328,7 +314,9 @@ private:
 			fFirstFrame = false;
 		}
 		const float x = bounds.left + fWalk.x;
-		fLanding.Step(x + width * 0.5f, floor, fLedges);
+		const float centre = (fWalk.x + width * 0.5f)
+			/ std::max(1.0f, bounds.Width());
+		fLanding.Step(centre, floor, fDesktop.ledges, bounds.top, bounds.Height());
 		const float y = std::max(bounds.top, fLanding.foot - height + 1);
 
 		if (resting) {
@@ -405,8 +393,6 @@ private:
 	static constexpr bigtime_t kRefreshInterval = 15 * 60 * 1000000LL;
 	static constexpr bigtime_t kRefreshDuration = 2500000;
 	DesktopSnapshot fDesktop;
-	BRect fSceneBounds;
-	std::vector<esheep::Ledge> fLedges;
 	bigtime_t fNextRefresh = 0;
 	bigtime_t fRefreshStarted = 0;
 	esheep::Landing fLanding;
