@@ -46,14 +46,23 @@ make -C tests test
 On Haiku with the development tools installed, build and install the add-on:
 
 ```sh
-make -C src clean
-make -C src
-mkdir -p "$HOME/config/non-packaged/add-ons/Screen Savers"
-cp src/eSheep "$HOME/config/non-packaged/add-ons/Screen Savers/eSheep"
+make -C src clean && make -C src install
 ```
 
 Close and reopen **Preferences → ScreenSaver** after replacing a previous
 build, then select **eSheep**.
+
+The installer checks for Haiku's `instantiate_screen_saver` entry point
+before copying the binary to your personal Screen Savers folder. If
+ScreenSaver still cannot load it, check the installed file and libraries from
+Terminal:
+
+```sh
+addon="$HOME/config/non-packaged/add-ons/Screen Savers/eSheep"
+ls -l "$addon"
+nm -D --defined-only "$addon" | grep instantiate_screen_saver
+ldd "$addon"
+```
 
 ### Choose the sheep artwork
 

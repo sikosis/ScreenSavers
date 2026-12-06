@@ -11,3 +11,9 @@ COMPILER_FLAGS = -std=c++17
 
 DEVEL_DIRECTORY := $(shell findpaths -r "makefile_engine" B_FIND_PATH_DEVELOP_DIRECTORY)
 include $(DEVEL_DIRECTORY)/etc/makefile-engine
+
+.PHONY: install
+install: eSheep
+	nm -D --defined-only eSheep | grep -E '[[:space:]]T[[:space:]]+instantiate_screen_saver$$'
+	mkdir -p "$(HOME)/config/non-packaged/add-ons/Screen Savers"
+	cp eSheep "$(HOME)/config/non-packaged/add-ons/Screen Savers/eSheep"
