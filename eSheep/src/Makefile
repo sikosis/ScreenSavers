@@ -8,7 +8,7 @@ SYSTEM_INCLUDE_PATHS = \
 	$(shell findpaths B_FIND_PATH_HEADERS_DIRECTORY)/os/add-ons/screen_saver
 WARNINGS = ALL
 COMPILER_FLAGS = -std=c++17
-LINKER_FLAGS = -Wl,--no-undefined
+# The ScreenSaver host supplies BScreenSaver symbols when it loads the add-on.
 
 DEVEL_DIRECTORY := $(shell findpaths -r "makefile_engine" B_FIND_PATH_DEVELOP_DIRECTORY)
 include $(DEVEL_DIRECTORY)/etc/makefile-engine
