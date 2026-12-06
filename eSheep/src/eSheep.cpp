@@ -1,11 +1,10 @@
-#include "SpriteSheet.h"
+#include "SpriteBitmap.h"
 #include "Walk.h"
 
 #include <Autolock.h>
 #include <Bitmap.h>
 #include <Button.h>
 #include <Entry.h>
-#include <File.h>
 #include <FilePanel.h>
 #include <GroupLayout.h>
 #include <LayoutBuilder.h>
@@ -16,7 +15,6 @@
 #include <ScreenSaver.h>
 #include <String.h>
 #include <StringView.h>
-#include <TranslationUtils.h>
 #include <View.h>
 
 #include <memory>
@@ -46,26 +44,6 @@ constexpr char kBody[kRows][kColumns + 1] = {
 	"................",
 	"................"
 };
-
-std::unique_ptr<BBitmap> LoadSprites(const char* path) {
-	if (!path || !path[0])
-		return nullptr;
-
-	BFile file(path, B_READ_ONLY);
-	std::unique_ptr<BBitmap> sprites(file.InitCheck() == B_OK
-		? BTranslationUtils::GetBitmap(&file) : nullptr);
-	if (!sprites || !sprites->IsValid())
-		return nullptr;
-
-	const int width = sprites->Bounds().IntegerWidth() + 1;
-	const int height = sprites->Bounds().IntegerHeight() + 1;
-	if (esheep::SpriteFrameSize(width, height) == 0)
-		return nullptr;
-
-	return sprites;
-}
-//---------------------------------------------------------------------------------------------------------------------------------//
-
 
 struct SpriteSettings {
 	BLocker lock;
