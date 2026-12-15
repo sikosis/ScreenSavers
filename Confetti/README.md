@@ -1,7 +1,6 @@
 # Confetti
 
-Confetti is a native Haiku screen saver inspired by [CodexBar's quota reset
-celebration](https://github.com/steipete/CodexBar/pull/4536). Two fans of white
+Confetti is a simple confetti screensaver for Haiku OS. Two fans of white
 tracers sweep in opposite directions from near the top-right corner. Each
 tracer pops into coloured paper that tumbles off screen against a dark
 background. The cycle repeats every 8.5 seconds at normal speed.

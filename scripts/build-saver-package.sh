@@ -8,6 +8,7 @@ version=$4
 summary=$5
 publish=$6
 revision=${7:-1}
+description=${8:-"$summary for Haiku."}
 
 if [ "$(uname -s)" != Haiku ]; then
 	echo "Error: packages must be built on Haiku." >&2
@@ -59,7 +60,7 @@ name $name
 version $version-$revision
 architecture $architecture
 summary "$summary"
-description "$summary for Haiku."
+description "$description"
 vendor "Sikosis"
 packager "ScreenSavers contributors"
 copyrights { "ScreenSavers contributors" }
