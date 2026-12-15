@@ -24,6 +24,7 @@ done
 architecture=$(getarch)
 output_directory="$project/dist"
 package_name="$name-$version-$revision-$architecture.hpkg"
+licence_name="$name-licence"
 output="$output_directory/$package_name"
 if [ -e "$output" ]; then
 	echo "Error: $output already exists. Use a new version or revision." >&2
@@ -40,9 +41,13 @@ work=$(mktemp -d "$output_directory/.package.XXXXXX")
 staging="$work/root"
 trap 'rm -rf -- "$work"' EXIT
 trap 'exit 1' HUP INT TERM
-mkdir -p "$staging/add-ons/Screen Savers" "$staging/documentation/packages/$name"
+mkdir -p "$staging/add-ons/Screen Savers" "$staging/documentation/packages/$name" \
+	"$staging/data/licenses"
 cp "$project/src/$binary" "$staging/add-ons/Screen Savers/$binary"
 cp "$project/README.md" "$staging/documentation/packages/$name/"
+
+printf '%s\n' 'All rights reserved by the respective copyright holders.' \
+	> "$staging/data/licenses/$licence_name"
 
 if [ "$binary" = eSheep ]; then
 	mkdir -p "$staging/data/eSheep"
@@ -58,7 +63,7 @@ description "$summary for Haiku."
 vendor "ScreenSavers contributors"
 packager "ScreenSavers contributors"
 copyrights { "ScreenSavers contributors" }
-licenses { "All rights reserved" }
+licenses { "$licence_name" }
 provides { $name = $version }
 requires { haiku }
 EOF
