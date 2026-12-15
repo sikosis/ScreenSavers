@@ -115,29 +115,42 @@ public:
 		view->FillRect(bounds);
 		const float scale = std::max(1.f, bounds.Height());
 		const float size = std::clamp(scale / 100.f, 2.f, 14.f);
+		const float originX = bounds.right - std::min(28.f, bounds.Width() * 0.10f);
+		const float originY = bounds.top + std::min(26.f, scale * 0.10f);
 		for (const auto& piece : fBurst) {
 			const float age = fElapsed - piece.delay;
-			if (age < 0)
+			if (age < 0 || age >= piece.lifetime)
 				continue;
 			const auto position = confetti::At(piece, age);
-			const BPoint centre(bounds.left + position.x * bounds.Width(),
-				bounds.top + position.y * scale);
+			const BPoint centre(originX + position.x * bounds.Width(),
+				originY + position.y * scale);
 			const float length = piece.size * size;
 			if (centre.x < bounds.left - length || centre.x > bounds.right + length
 				|| centre.y < bounds.top - length || centre.y > bounds.bottom + length)
 				continue;
 
-			view->SetHighColor(kColours[piece.colour]);
-			if (piece.dot) {
-				view->FillEllipse(centre, length * 0.32f, length * 0.32f);
+			if (piece.shape == confetti::Piece::Tracer) {
+				view->SetHighColor(249, 246, 255);
+				const float radius = length * (0.55f - 0.30f * age / piece.lifetime);
+				view->FillEllipse(centre, radius, radius);
+			} else if (piece.shape == confetti::Piece::Dot) {
+				view->SetHighColor(kColours[piece.colour]);
+				view->FillEllipse(centre, length * 0.45f, length * 0.45f);
 			} else {
+				view->SetHighColor(kColours[piece.colour]);
 				const float angle = piece.phase + age * piece.spin;
 				const float width = length * (0.12f + 0.32f * std::abs(std::cos(angle * 0.7f)));
-				const BPoint along(std::cos(angle) * length, std::sin(angle) * length);
+				const float halfLength = piece.shape == confetti::Piece::Pill
+					? length * 0.8f - width : length;
+				const BPoint along(std::cos(angle) * halfLength, std::sin(angle) * halfLength);
 				const BPoint across(-std::sin(angle) * width, std::cos(angle) * width);
 				const BPoint vertices[] = { centre + along + across, centre + along - across,
 					centre - along - across, centre - along + across };
 				view->FillPolygon(vertices, 4);
+				if (piece.shape == confetti::Piece::Pill) {
+					view->FillEllipse(centre + along, width, width);
+					view->FillEllipse(centre - along, width, width);
+				}
 			}
 		}
 	}
