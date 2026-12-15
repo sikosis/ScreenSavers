@@ -1,4 +1,6 @@
 update-git.sh
+Confetti/dist/
+eSheep/dist/
 BeWake/dist/
 BeWake/src/BeWake
 BeWake/src/objects.*

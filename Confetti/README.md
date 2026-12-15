@@ -14,3 +14,7 @@ On Haiku with the development tools installed, run `make -C src install`
 from this folder. Reopen **Preferences → ScreenSaver** and select **Confetti**.
 
 Run the portable animation tests with `make -C tests test`.
+
+On Haiku, run `./build-package.sh` to test, build and create an HPKG under
+`dist/`. If `umami` is on your PATH, the script publishes the verified
+package from that directory.

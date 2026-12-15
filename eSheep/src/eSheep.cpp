@@ -104,14 +104,16 @@ public:
 
 		fWalk = {};
 		fFirstFrame = true;
-		BPath spritePath;
-		status_t status = find_directory(B_USER_NONPACKAGED_DATA_DIRECTORY, &spritePath);
-		if (status == B_OK)
-			status = spritePath.Append(kDefaultSprite);
-		if (status != B_OK)
-			return status;
-
-		fSprites = LoadSprites(spritePath.Path());
+		fSprites.reset();
+		for (directory_which directory : { B_USER_NONPACKAGED_DATA_DIRECTORY,
+				B_USER_DATA_DIRECTORY, B_SYSTEM_DATA_DIRECTORY }) {
+			BPath spritePath;
+			if (find_directory(directory, &spritePath) == B_OK
+				&& spritePath.Append(kDefaultSprite) == B_OK)
+				fSprites = LoadSprites(spritePath.Path());
+			if (fSprites)
+				break;
+		}
 		if (!fSprites)
 			return B_BAD_DATA;
 

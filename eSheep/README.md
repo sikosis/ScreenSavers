@@ -45,7 +45,7 @@ capture is taken on the next activation.
    sleeping states.
 2. Add deterministic tests for screen-edge and platform collisions.
 3. Add multiple sheep and flock interactions.
-4. Define packaging and a character-animation format.
+4. Define a character-animation format.
 
 ## Building
 
@@ -77,6 +77,10 @@ ldd "$addon"
 ```
 
 ### Sheep artwork
+
+Run `./build-package.sh` on Haiku to create a local HPKG under `dist/`
+with the required sprite sheet. The package stays local pending verification
+of the sheet's redistribution terms.
 
 The install requires `resources/eSheep64-walk-local.png`. The saver uses this
 sheet for all sheep animation and cannot start if the installed PNG is missing
