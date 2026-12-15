@@ -13,4 +13,7 @@ include $(DEVEL_DIRECTORY)/etc/makefile-engine
 .PHONY: install
 install:: Confetti
 	mkdir -p "$(HOME)/config/non-packaged/add-ons/Screen Savers"
-	cp Confetti "$(HOME)/config/non-packaged/add-ons/Screen Savers/Confetti"
+	@dir="$(HOME)/config/non-packaged/add-ons/Screen Savers"; \
+	tmp=$$(mktemp -d "$$dir/.confetti-install.XXXXXX") && \
+	cp Confetti "$$tmp/Confetti" && \
+	mv -f "$$tmp/Confetti" "$$dir/Confetti" && rmdir "$$tmp"

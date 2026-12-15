@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <memory>
 #include <new>
 
 namespace {
@@ -25,14 +26,14 @@ constexpr rgb_color kColours[] = {
 
 class ConfettiConfig : public BView {
 public:
-	explicit ConfettiConfig(std::atomic<int32>& speed)
+	explicit ConfettiConfig(const std::shared_ptr<std::atomic<int32>>& speed)
 		: BView("Confetti settings", 0), fSpeed(speed) {
 		SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
 		fSlider = new BSlider("speed", "Animation speed", new BMessage(kSpeedChanged),
 			confetti::kSlowest, confetti::kFastest, B_HORIZONTAL);
 		fSlider->SetModificationMessage(new BMessage(kSpeedChanged));
 		fSlider->SetLimitLabels("Slower", "Faster");
-		fSlider->SetValue(fSpeed.load());
+		fSlider->SetValue(fSpeed->load());
 		BLayoutBuilder::Group<>(this, B_VERTICAL)
 			.SetInsets(B_USE_WINDOW_INSETS)
 			.Add(fSlider)
@@ -49,7 +50,7 @@ public:
 
 	void MessageReceived(BMessage* message) override {
 		if (message->what == kSpeedChanged)
-			fSpeed.store(fSlider->Value());
+			fSpeed->store(fSlider->Value());
 		else
 			BView::MessageReceived(message);
 	}
@@ -57,7 +58,7 @@ public:
 
 
 private:
-	std::atomic<int32>& fSpeed;
+	std::shared_ptr<std::atomic<int32>> fSpeed;
 	BSlider* fSlider;
 };
 
@@ -67,7 +68,7 @@ public:
 		: BScreenSaver(settings, image) {
 		int32 speed;
 		if (settings && settings->FindInt32(kSpeedSetting, &speed) == B_OK)
-			fSpeed.store(std::clamp(speed, int32(confetti::kSlowest), int32(confetti::kFastest)));
+			fSpeed->store(std::clamp(speed, int32(confetti::kSlowest), int32(confetti::kFastest)));
 	}
 //---------------------------------------------------------------------------------------------------------------------------------//
 
@@ -79,7 +80,7 @@ public:
 
 
 	status_t SaveState(BMessage* settings) const override {
-		return settings ? settings->AddInt32(kSpeedSetting, fSpeed.load()) : B_BAD_VALUE;
+		return settings ? settings->AddInt32(kSpeedSetting, fSpeed->load()) : B_BAD_VALUE;
 	}
 //---------------------------------------------------------------------------------------------------------------------------------//
 
@@ -98,8 +99,10 @@ public:
 
 
 	void Draw(BView* view, int32) override {
+		if (!view)
+			return;
 		const bigtime_t now = system_time();
-		fElapsed += (now - fLastFrame) / 1000000.f * (fSpeed.load() / 100.f);
+		fElapsed += (now - fLastFrame) / 1000000.f * (fSpeed->load() / 100.f);
 		fLastFrame = now;
 		if (fElapsed >= confetti::kCycle) {
 			fBurst = confetti::MakeBurst(fRandom);
@@ -144,7 +147,8 @@ public:
 private:
 	std::mt19937 fRandom;
 	confetti::Burst fBurst{};
-	std::atomic<int32> fSpeed{confetti::kNormal};
+	std::shared_ptr<std::atomic<int32>> fSpeed
+		= std::make_shared<std::atomic<int32>>(confetti::kNormal);
 	bigtime_t fLastFrame = 0;
 	float fElapsed = 0;
 };

@@ -1,8 +1,9 @@
 # Confetti
 
 Confetti is a native Haiku screen saver inspired by [CodexBar's quota reset
-celebration](https://github.com/steipete/CodexBar/pull/4536). Waves of colourful
-paper rise briefly and spill down the screen against a dark background. The
+celebration](https://github.com/steipete/CodexBar/pull/4536). A centre burst
+fires first, followed quickly by smaller bursts on the left and right.
+The pieces overlap as they flutter down against a dark background. The
 seven-second cycle repeats on its own at normal speed.
 
 Use **Animation speed** in ScreenSaver Preferences to slow the motion to
