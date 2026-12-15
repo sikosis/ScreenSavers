@@ -121,6 +121,8 @@ attribution details.
 
 - `BeWake`, `BinaryClock`, `BrainWash`, `GodzillaCity`, `KanjiSaver`, `Space`,
   `Substrate`, `ttfx-text` and `ttfx-time` contain the maintained screen savers.
+- [Confetti](Confetti/) is a native saver inspired by CodexBar's quota reset
+  celebration.
 - `BeWake-Original` preserves the original BeWake source for reference and is
   not a separate release.
 - `BrainWash/BrainWash-Old` preserves the original BrainWash source for
