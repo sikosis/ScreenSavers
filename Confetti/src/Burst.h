@@ -7,11 +7,15 @@
 
 namespace confetti {
 
-constexpr float kCycle = 8.5f;
-constexpr float kGravity = 0.47f;
+constexpr float kCycle = 7.f;
+constexpr float kFallSpeed = 0.46f;
+constexpr int kSlowest = 50;
+constexpr int kNormal = 100;
+constexpr int kFastest = 180;
 
 struct Piece {
 	float delay;
+	float origin;
 	float vx;
 	float vy;
 	float spin;
@@ -33,13 +37,11 @@ inline Burst MakeBurst(std::mt19937& random) {
 	Burst burst{};
 	for (size_t index = 0; index < burst.size(); ++index) {
 		const int wave = index / 60;
-		const float direction = index % 2 == 0 ? -1.f : 1.f;
-		const float angle = direction * (0.20f + 0.47f * wave)
-			+ (unit(random) - 0.5f) * 0.42f;
-		const float speed = 0.52f + unit(random) * 0.82f;
-		burst[index] = { wave * 0.18f + unit(random) * 0.11f,
-			std::sin(angle) * speed, -std::cos(angle) * speed,
-			(unit(random) - 0.5f) * 12.f, unit(random) * 6.28f,
+		const float origin = 0.74f - wave * 0.096f;
+		burst[index] = { wave * 0.33f + unit(random) * 0.29f,
+			origin + (unit(random) - 0.5f) * 0.07f,
+			(unit(random) - 0.56f) * 0.62f, -0.12f - unit(random) * 0.24f,
+			(unit(random) - 0.5f) * 9.f, unit(random) * 6.28f,
 			0.55f + unit(random) * 0.75f, static_cast<int>(random() % 7),
 			index % 4 == 0 };
 	}
@@ -49,9 +51,10 @@ inline Burst MakeBurst(std::mt19937& random) {
 
 
 inline Position At(const Piece& piece, float age) {
-	const float drift = (1.f - std::exp(-0.65f * age)) / 0.65f;
-	return { piece.vx * drift + 0.035f * std::sin(age * 5.f) * age,
-		0.09f + piece.vy * age + 0.5f * kGravity * age * age };
+	const float drift = (1.f - std::exp(-1.2f * age)) / 1.2f;
+	const float flutter = std::sin(age * 4.f + piece.phase) - std::sin(piece.phase);
+	return { piece.origin + piece.vx * drift + 0.024f * flutter,
+		0.22f + piece.vy * drift + kFallSpeed * (age - drift) };
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
