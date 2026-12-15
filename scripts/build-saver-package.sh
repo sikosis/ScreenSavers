@@ -70,7 +70,11 @@ EOF
 
 package create -C "$staging" "$work/$package_name"
 package list -i "$work/$package_name"
-ln "$work/$package_name" "$output"
+mv -n "$work/$package_name" "$output"
+if [ -e "$work/$package_name" ]; then
+	echo "Error: $output appeared during the build. The existing package was kept." >&2
+	exit 1
+fi
 echo "Created $output"
 
 if [ "$publish" = local ]; then
